@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Expected Message Detector</title>
+</head>
+<body>
+<h1>Expected Message Detector</h1>
+<p>Place your Source Code below to find its expected_message content.</p>
+<input type="file" id="f" accept=".html,.htm,.js,.txt,.json"><br><br>
+<textarea id="c" rows="8" cols="80" placeholder="Paste here, or use 'Browse' above."></textarea><br>
+<button id="go">Detect</button>
+<h2>Result</h2>
+<textarea id="out" rows="4" cols="80" readonly></textarea><br>
+<button id="cp">Copy</button> <span id="ok" hidden>Copied!</span>
+<script>
+const F=document.getElementById('f'),C=document.getElementById('c'),GO=document.getElementById('go'),O=document.getElementById('out'),CP=document.getElementById('cp'),OK=document.getElementById('ok');
+F.onchange=async()=>{if(F.files[0])C.value=await F.files[0].text()};
+function clean(s){return s.replace(/\\n/g,'\n').replace(/\\t/g,'\t').replace(/\\"/g,'"').replace(/\\'/g,"'").replace(/\\\\/g,'\\').trim()}
+function find(code){
+  const pats=[
+    /(?:body|content)\s*:\s*["'`]([^"'`]{3,})["'`]/i,                    
+    /(?:body|content)\s*:\s*JSON\.stringify\s*\(\s*\{[^}]*?content\s*:\s*["'`]([^"'`]{3,})["'`]/i,
+    /JSON\.stringify\s*\(\s*\{\s*content\s*:\s*["'`]([^"'`]{3,})["'`]/i,
+    /\.send\(\s*["'`]([^"'`]{3,})["'`]\s*\)/i,
+    /body\s*:\s*["'`]([^"'`]{3,})["'`]/i
+  ];
+  for(const re of pats){
+    const m=re.exec(code);
+    if(m)return clean(m[1]);
+  }
+  return null;
+}
+GO.onclick=()=>{
+  const code=C.value.trim();
+  if(!code)return alert('Place the sending code first!');
+  O.value=find(code)||'(..no webhook message found..)';
+};
+CP.onclick=async()=>{
+  if(!O.value||O.value.startsWith('('))return;
+  try{await navigator.clipboard.writeText(O.value)}catch{O.select();document.execCommand('copy')}
+  OK.hidden=0;setTimeout(()=>OK.hidden=1,1500);
+};
+</script>
+</body>
+</html>
